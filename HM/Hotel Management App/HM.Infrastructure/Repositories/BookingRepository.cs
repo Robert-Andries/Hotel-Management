@@ -59,8 +59,8 @@ internal sealed class BookingRepository : IBookingRepository
                 .AnyAsync(
                     b =>
                         b.RoomId == room.Id &&
-                        b.Duration.Start <= range.End &&
-                        b.Duration.End >= range.Start &&
+                        b.Duration.Start < range.End &&
+                        b.Duration.End > range.Start &&
                         b.Status != BookingStatus.Cancelled,
                     cancellationToken);
         }
