@@ -29,12 +29,15 @@ public class BookingController : Controller
     [HttpPost]
     public async Task<IActionResult> Search(SearchRoomViewModel model)
     {
-        if (!ModelState.IsValid) return View("Index", model);
+        // [Required] makes ModelState invalid when a value is missing; the pattern only extracts the values
+        if (!ModelState.IsValid ||
+            model is not { StartDate: { } startDate, EndDate: { } endDate, RoomType: { } roomType })
+            return View("Index", model);
 
         var query = new FindBestRoomQuery(
-            model.StartDate,
-            model.EndDate,
-            model.RoomType,
+            startDate,
+            endDate,
+            roomType,
             model.SelectedFeatures);
 
         var result = await _mediator.Send(query);
@@ -48,9 +51,9 @@ public class BookingController : Controller
         // Map successful search to Confirm view model
         var confirmModel = new ConfirmBookingViewModel
         {
-            StartDate = model.StartDate,
-            EndDate = model.EndDate,
-            RoomType = model.RoomType,
+            StartDate = startDate,
+            EndDate = endDate,
+            RoomType = roomType,
             RoomId = result.Value.RoomId,
             PricePerNightAmount = result.Value.PricePerNight.Amount,
             TotalPriceAmount = result.Value.TotalPrice.Amount,
@@ -71,7 +74,13 @@ public class BookingController : Controller
     [HttpPost]
     public async Task<IActionResult> Create(ConfirmBookingViewModel model)
     {
-        if (!ModelState.IsValid) return View("~/Views/Booking/Confirm.cshtml", model);
+        // [Required] makes ModelState invalid when a value is missing; the pattern only extracts the values
+        if (!ModelState.IsValid ||
+            model is not
+            {
+                RoomId: { } roomId, StartDate: { } startDate, EndDate: { } endDate, DateOfBirth: { } dateOfBirth
+            })
+            return View("~/Views/Booking/Confirm.cshtml", model);
 
         // Create Booking (with implicit User creation if needed)
         var command = new CreateBookingForGuestCommand(
@@ -80,10 +89,10 @@ public class BookingController : Controller
             model.Email,
             model.PhoneNumber,
             model.CountryCode,
-            model.DateOfBirth,
-            model.StartDate,
-            model.EndDate,
-            model.RoomId);
+            dateOfBirth,
+            startDate,
+            endDate,
+            roomId);
 
         var result = await _mediator.Send(command);
 

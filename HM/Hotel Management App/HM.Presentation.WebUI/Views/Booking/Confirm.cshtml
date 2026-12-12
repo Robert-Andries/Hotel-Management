@@ -27,7 +27,7 @@
                         <div class="row mb-5">
                             <div class="col-md-6 border-end">
                                 <h5 class="text-muted mb-3">Dates</h5>
-                                <p class="fs-5">@Model.StartDate.ToShortDateString() &rarr; @Model.EndDate.ToShortDateString()</p>
+                                <p class="fs-5">@Model.StartDate?.ToShortDateString() &rarr; @Model.EndDate?.ToShortDateString()</p>
 
                                 <h5 class="text-muted mb-3 mt-4">Room Type</h5>
                                 <span class="badge bg-primary fs-6">@Model.RoomType</span>

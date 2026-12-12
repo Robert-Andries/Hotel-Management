@@ -137,6 +137,40 @@ public class BookingControllerTests : BaseWebUiTest
     }
 
     [Fact]
+    public async Task Search_Should_StayOnSearchPage_When_StartDateIsNotPosted()
+    {
+        // Arrange - under-posting: the field is missing, it must not bind to DateOnly's default (0001-01-01)
+        var form = SearchForm(RoomType.Suite, DaysFromToday(10), DaysFromToday(12));
+        form.Remove("StartDate");
+
+        // Act
+        var (status, html) = await PostFormAsync("/Booking/Search", form);
+
+        // Assert
+        status.Should().Be(HttpStatusCode.OK);
+        html.Should().Contain("action=\"/Booking/Search\"");
+        html.Should().NotContain("Confirm Your Stay");
+    }
+
+    [Fact]
+    public async Task Create_Should_NotBook_When_RoomIdIsNotPosted()
+    {
+        // Arrange - under-posting: the field is missing, it must not bind to Guid.Empty
+        var form = CreateForm(Guid.NewGuid(), "underposting@test.com", DaysFromToday(10), DaysFromToday(12));
+        form.Remove("RoomId");
+
+        // Act
+        var (status, html) = await PostFormAsync("/Booking/Create", form);
+
+        // Assert - the confirm page is shown again and nothing is saved, not even the guest
+        status.Should().Be(HttpStatusCode.OK);
+        html.Should().Contain("Confirm Your Stay");
+        html.Should().NotContain("Booking Confirmed");
+        (await DbContext.Users.AsNoTracking().ToListAsync())
+            .Should().NotContain(u => u.Contact.Email.Value == "underposting");
+    }
+
+    [Fact]
     public async Task Create_Should_SaveBooking_And_ShowSuccessPage()
     {
         // Arrange

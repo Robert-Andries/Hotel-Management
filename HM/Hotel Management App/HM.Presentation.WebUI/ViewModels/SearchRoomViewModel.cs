@@ -1,12 +1,14 @@
+using System.ComponentModel.DataAnnotations;
 using HM.Domain.Rooms.Value_Objects;
 
 namespace HM.Presentation.WebUI.ViewModels;
 
 public class SearchRoomViewModel
 {
-    public DateOnly StartDate { get; set; }
-    public DateOnly EndDate { get; set; }
-    public RoomType RoomType { get; set; }
+    // Nullable + [Required]: a field missing from the POST fails validation instead of binding a default value
+    [Required] public DateOnly? StartDate { get; set; }
+    [Required] public DateOnly? EndDate { get; set; }
+    [Required] public RoomType? RoomType { get; set; }
     public string FirstName { get; set; } = string.Empty;
     public string LastName { get; set; } = string.Empty;
     public string Email { get; set; } = string.Empty;

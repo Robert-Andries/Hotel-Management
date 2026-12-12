@@ -15,6 +15,7 @@ using HM.Domain.Users;
 using HM.Domain.Users.Abstractions;
 using HM.Domain.Users.Entities;
 using HM.Domain.Users.Value_Objects;
+using Microsoft.EntityFrameworkCore;
 using Moq;
 using Xunit;
 
@@ -249,5 +250,90 @@ public class CreateBookingForGuestCommandHandlerTests
             new List<Feature>(),
             new Money(100, Currency.Usd)
         ).Value;
+    }
+
+    [Fact]
+    public async Task Handle_Should_ChangeRoomVersion_When_BookingIsSaved()
+    {
+        // Arrange
+        var command = CreateCommand();
+        var room = ArrangeBookableRoom(command);
+        var initialVersion = room.Version;
+
+        // Act
+        var result = await _handler.Handle(command, CancellationToken.None);
+
+        // Assert - without this change a concurrent booking for the same room would not conflict on save
+        result.IsSuccess.Should().BeTrue();
+        room.Version.Should().NotBe(initialVersion);
+    }
+
+    [Fact]
+    public async Task Handle_Should_ReturnOverlapping_When_ConcurrentBookingForSameDatesWasSavedFirst()
+    {
+        // Arrange
+        var command = CreateCommand();
+        var room = ArrangeBookableRoom(command);
+
+        _unitOfWorkMock.SetupSequence(x => x.SaveChangesAsync(It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new DbUpdateConcurrencyException("Room version changed"));
+
+        // First check: free. After the conflict: the other booking overlaps.
+        _bookingRepositoryMock
+            .SetupSequence(x => x.IsOverlappingAsync(room, It.IsAny<DateRange>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Success(false))
+            .ReturnsAsync(Result.Success(true));
+
+        // Act
+        var result = await _handler.Handle(command, CancellationToken.None);
+
+        // Assert
+        result.IsFailure.Should().BeTrue();
+        result.Error.Should().Be(BookingErrors.Overlapping);
+    }
+
+    [Fact]
+    public async Task Handle_Should_RetryAndSucceed_When_ConcurrentBookingForOtherDatesWasSavedFirst()
+    {
+        // Arrange
+        var command = CreateCommand();
+        ArrangeBookableRoom(command);
+
+        _unitOfWorkMock.SetupSequence(x => x.SaveChangesAsync(It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new DbUpdateConcurrencyException("Room version changed"))
+            .ReturnsAsync(1);
+
+        // Act
+        var result = await _handler.Handle(command, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        _unitOfWorkMock.Verify(x => x.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Exactly(2));
+    }
+
+    private Room ArrangeBookableRoom(CreateBookingForGuestCommand command)
+    {
+        var room = CreateRoom();
+        var totalPrice = new Money(200, Currency.Usd);
+
+        _timeMock.Setup(x => x.NowUtc).Returns(DateTime.UtcNow);
+
+        _userRepositoryMock
+            .Setup(x => x.GetByEmailAsync(It.IsAny<Email>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Failure<User>(UserErrors.NotFound));
+
+        _roomRepositoryMock
+            .Setup(x => x.GetByIdAsync(command.RoomId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Success(room));
+
+        _bookingRepositoryMock
+            .Setup(x => x.IsOverlappingAsync(room, It.IsAny<DateRange>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Success(false));
+
+        _pricingServiceMock
+            .Setup(x => x.CalculatePrice(room, It.IsAny<DateRange>()))
+            .Returns(new PricingDetails(totalPrice, Money.Zero(Currency.Usd), totalPrice));
+
+        return room;
     }
 }
