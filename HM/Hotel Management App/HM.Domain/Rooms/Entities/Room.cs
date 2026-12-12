@@ -27,6 +27,7 @@ public sealed class Room : Entity
         Rating = rating;
         Status = status;
         Price = price;
+        Version = Guid.NewGuid();
     }
 
     /// <summary>
@@ -114,6 +115,19 @@ public sealed class Room : Entity
     }
 
     /// <summary>
+    ///     Records that a new booking is being made for this room.
+    ///     Changing <see cref="Version" /> makes two concurrent bookings for the same room conflict on save,
+    ///     so the overlap check of one of them cannot be outdated by the other.
+    ///     Only booking-related operations should call this; other room changes must not touch the version.
+    /// </summary>
+    /// <param name="utcNow">The current UTC time.</param>
+    public void RegisterBooking(DateTime utcNow)
+    {
+        LastBookedOnUtc = utcNow;
+        Version = Guid.NewGuid();
+    }
+
+    /// <summary>
     ///     Updates the room's rating based on new reviews.
     /// </summary>
     /// <param name="newRating">The new rating summary.</param>
@@ -147,6 +161,12 @@ public sealed class Room : Entity
 
     /// <summary>Gets the UTC timestamp of the last booking.</summary>
     public DateTime? LastBookedOnUtc { get; private set; }
+
+    /// <summary>
+    ///     Room version. Used for optimistic concurrency for booking, not for the entity itself.
+    ///     Changed only by <see cref="RegisterBooking" />.
+    /// </summary>
+    public Guid Version { get; private set; }
 
     #endregion
 }

@@ -29,7 +29,9 @@ public class RoomConfiguration : IEntityTypeConfiguration<Room>
             .HasConversion(
                 v => string.Join(',', v),
                 v => v.Split(',', StringSplitOptions.RemoveEmptyEntries)
-                    .Select(s => Enum.Parse<Feature>(s))
+                    .Select(Enum.Parse<Feature>)
                     .ToList());
+
+        builder.Property(r => r.Version).IsConcurrencyToken();
     }
 }

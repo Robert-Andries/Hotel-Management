@@ -1,4 +1,5 @@
 ﻿using HM.Application.Abstractions.Messaging;
+using HM.Application.Bookings.Shared;
 using HM.Domain.Abstractions;
 using HM.Domain.Bookings;
 using HM.Domain.Bookings.Abstractions;
@@ -82,14 +83,12 @@ internal sealed class AddBookingCommandHandler : ICommandHandler<AddBookingComma
             _time.NowUtc,
             priceDetails.TotalPrice);
 
-        // Re-check for overlap right before saving to minimize race condition window
-        var isOverlappingReCheck =
-            await _bookingRepository.IsOverlappingAsync(room, dateRange, cancellationToken);
-        if (isOverlappingReCheck.IsFailure || isOverlappingReCheck.Value)
-            return Result.Failure<Guid>(BookingErrors.Overlapping);
-
         await _bookingRepository.AddAsync(booking, cancellationToken);
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        var saveResult = await NewBookingSaver.SaveAsync(
+            room, dateRange, _time.NowUtc, _bookingRepository, _unitOfWork, cancellationToken);
+        if (saveResult.IsFailure)
+            return Result.Failure<Guid>(saveResult.Error);
 
         return Result.Success(booking.Id);
     }
