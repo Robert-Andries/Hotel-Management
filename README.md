@@ -1,122 +1,91 @@
 # Robert Hotel – Hotel Management
 
 ![.NET 9](https://img.shields.io/badge/.NET-9-512BD4)
-![SQL Server](https://img.shields.io/badge/SQL%20Server-2025-CC2927)
+![SQL Server 2025](https://img.shields.io/badge/SQL%20Server-2025-CC2927)
 [![CI](https://github.com/Robert-Andries/Hotel-Management/actions/workflows/pipeline.yml/badge.svg?branch=main)](https://github.com/Robert-Andries/Hotel-Management/actions/workflows/pipeline.yml)
-
-[![Quality gate status](https://sonarcloud.io/api/project_badges/measure?project=Robert-Andries_Hotel-Management&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=Robert-Andries_Hotel-Management)
+[![Quality gate](https://sonarcloud.io/api/project_badges/measure?project=Robert-Andries_Hotel-Management&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=Robert-Andries_Hotel-Management)
 [![Coverage](https://sonarcloud.io/api/project_badges/measure?project=Robert-Andries_Hotel-Management&metric=coverage)](https://sonarcloud.io/summary/new_code?id=Robert-Andries_Hotel-Management)
 
-A hotel management system built with **Clean Architecture** and **Domain-Driven Design** in .NET 9. It has two
-front ends that share one domain and one application layer:
+A hotel booking system in .NET 9, built with **Clean Architecture** and **Domain-Driven Design**. It has two apps that share the same business rules and database:
 
-- an **ASP.NET Core MVC website** where guests find the best room for their dates and book it;
-- a **WPF desktop app** where staff manage rooms, clients and bookings, and check guests in and out.
+- a **website** (ASP.NET Core MVC) where guests find and book a room;
+- a **desktop app** (WPF) where staff manage rooms, clients and bookings.
 
-The project goes beyond CRUD. Business rules live in the domain, bookings that overlap are prevented even when
-two requests arrive at the same moment, side effects run through domain events, and a CI pipeline with quality
-gates checks every change.
+**Website for guests**
 
-**Web interface (guests)**
+| Home | Room search | Booking confirmation |
+|---|---|---|
+| ![Website home page](docs/images/web-home.png) | ![Search form with guest details, dates, room type and features](docs/images/web-search.png) | ![Reservation summary with the total price](docs/images/web-confirm.png) |
 
-| Home | Room search | Confirm booking | Booking confirmed |
-|---|---|---|---|
-| ![Home](docs/images/web-home.png) | ![Room search](docs/images/web-search.png) | ![Confirm booking](docs/images/web-confirm.png) | ![Booking confirmed](docs/images/web-success.png) |
-
-**Desktop interface (staff)**
+**Desktop app for staff**
 
 | Bookings | Rooms | Clients |
 |---|---|---|
-| ![Bookings](docs/images/wpf-bookings.png) | ![Rooms](docs/images/wpf-rooms.png) | ![Clients](docs/images/wpf-clients.png) |
+| ![List of bookings with their status](docs/images/wpf-bookings.png) | ![List of rooms with amenities, status and price](docs/images/wpf-rooms.png) | ![List of clients with search and paging](docs/images/wpf-clients.png) |
 
-| Add room | Add client |
-|---|---|
-| ![Add room](docs/images/wpf-add-room.png) | ![Add client](docs/images/wpf-add-client.png) |
+**Contents:** [Features](#features) · [Tech stack](#tech-stack) · [Architecture](#architecture) · [Engineering highlights](#engineering-highlights) · [Getting started](#getting-started) · [Testing](#testing) · [CI](#ci) · [Current limitations](#current-limitations)
 
 ## Features
 
-- **Online booking (web)**: a guest enters their details, dates, room type and the features they want. The site
-  finds the cheapest available room that matches, shows the full price, and books it. A guest account is created
-  automatically the first time an email is used.
-- **Booking management (desktop)**: staff see all bookings, filter out completed ones and move a booking through
-  its lifecycle (check-in, check-out).
-- **Room management (desktop)**: rooms with type, floor and number, nightly price and currency, amenities, status
-  and rating. Staff add rooms and take a room out of maintenance once it is ready again.
-- **Client management (desktop)**: search clients with paging, add clients, see a client's details and create a
-  booking for them from the rooms available in the chosen period.
-- **Pricing**: the price is the nightly rate times the number of nights, plus a percentage for each amenity
-  (for example +5% for a mountain or garden view, +3% for pet friendly).
-- **Reviews**: adding or updating a review recalculates the room's rating summary (domain and application layers).
+**Website**
+
+- **Room search:** guests choose their dates, a room type and the features they want. The site offers the matching room with the lowest nightly rate and shows the total price.
+- **Booking:** guests book without creating an account. Their client record is created on the first booking and reused for later ones with the same email.
+
+**Desktop app**
+
+- **Bookings:** see all bookings, hide or show the finished ones, and check guests in and out.
+- **Rooms:** add rooms, see their status, and make a room available again after maintenance.
+- **Clients:** search, add and view clients, and book a room for them.
+
+The total price is the nightly rate times the number of nights, plus a percentage for each amenity the room has, such as 5% for a mountain view or 1% for WiFi.
 
 ## Tech Stack
 
-**Backend**
-- .NET 9, C#
-- EF Core 9 with SQL Server
-- MediatR (CQRS commands, queries and domain event handlers)
-- Serilog, AspNetCoreRateLimit
-
-**Front ends**
-- ASP.NET Core MVC with Razor views and Bootstrap (guests)
-- WPF with MVVM, dependency injection and a dialog service (staff)
-
-**Testing**
-- xUnit, FluentAssertions, Moq
-- NetArchTest (architecture rules)
-- Reqnroll (BDD scenarios in Gherkin)
-- `WebApplicationFactory` with the EF Core in-memory provider (integration tests)
-- Microsoft Playwright (end-to-end tests of the website)
-- Coverlet, ReportGenerator
-
-**Infrastructure**
-- Docker and Docker Compose (website and SQL Server 2025)
-- GitHub Actions, SonarQube Cloud, Snyk
+| Area | Technologies |
+|---|---|
+| Application | .NET 9, MediatR, Serilog |
+| Website | ASP.NET Core MVC, Razor, Bootstrap, AspNetCoreRateLimit |
+| Desktop app | WPF with MVVM |
+| Data | EF Core 9, SQL Server 2025 |
+| Testing | xUnit, FluentAssertions, Moq, NetArchTest, Reqnroll, Playwright |
+| DevOps | Docker Compose, GitHub Actions, SonarQube Cloud, Snyk |
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-    GUEST["Guest<br/>browser"]
-    STAFF["Staff<br/>desktop"]
-
-    subgraph PRES["Presentation"]
-        direction TB
-        WEB["HM.Presentation.WebUI<br/>ASP.NET Core MVC"]
-        WPF["HM.Presentation.WPF<br/>MVVM"]
-    end
+    GUEST["Guest"] --> WEB["WebUI<br/>ASP.NET Core MVC"]
+    STAFF["Staff"] --> WPF["WPF<br/>desktop app"]
 
     subgraph CORE["Core"]
-        direction TB
-        APP["HM.Application<br/>commands · queries · event handlers"]
-        DOM["HM.Domain<br/>entities · value objects · domain events"]
-        APP --> DOM
+        direction LR
+        APP["Application<br/>commands and queries"] --> DOM["Domain<br/>business rules"]
     end
 
-    INF["HM.Infrastructure<br/>EF Core · repositories"]
-    DB[("SQL Server")]
-
-    GUEST --> WEB
-    STAFF --> WPF
     WEB -- "MediatR" --> APP
     WPF -- "MediatR" --> APP
-    INF --> APP
-    INF --> DB
+    INF["Infrastructure<br/>EF Core"] --> APP
+    INF --> DB[("SQL Server")]
 ```
 
-- **Dependencies point inwards.** The domain depends on nothing; the application layer depends only on the
-  domain; infrastructure implements the interfaces the inner layers define (`IBookingRepository`,
-  `IUnitOfWork`, `ITime`, …).
-- **Both front ends use the same use cases.** The website and the desktop app send the same MediatR commands and
-  queries, so a rule written once applies to both.
-- **Boundaries are checked by tests.** NetArchTest architecture tests fail the CI run if a layer references a layer
-  it must not, or if naming conventions are broken.
+Arrows between projects show which one depends on the other. Both apps call the application layer directly, so there is no separate web API between the desktop app and the database.
 
-### Booking lifecycle
+| Project | Contains |
+|---|---|
+| `HM.Domain` | Entities, value objects, domain events, pricing and repository interfaces. References no other project. |
+| `HM.Application` | Commands, queries and domain event handlers (CQRS with MediatR) |
+| `HM.Infrastructure` | EF Core `DbContext`, entity configurations, migrations and repositories |
+| `HM.Presentation.WebUI` | The website |
+| `HM.Presentation.WPF` | The desktop app |
 
-Allowed transitions are defined once in the `Booking` aggregate; any other transition returns an error.
+### Booking and room status
+
+The `Booking` aggregate defines the allowed status changes and rejects all others:
 
 ```mermaid
 stateDiagram-v2
+    direction LR
     [*] --> Reserved
     Reserved --> CheckedIn
     Reserved --> Cancelled
@@ -125,186 +94,132 @@ stateDiagram-v2
     Cancelled --> [*]
 ```
 
-### Room status
+Each change raises a domain event, and a handler updates the room to match:
 
-The room follows its bookings through domain events: reserving a booking reserves the room, check-in occupies it,
-check-out sends it to maintenance, and staff make it available again when it is ready.
-
-```mermaid
-stateDiagram-v2
-    [*] --> Available
-    Available --> Reserved: booking reserved
-    Reserved --> Occupied: guest checked in
-    Available --> Occupied: guest checked in
-    Occupied --> Maintenance: guest checked out
-    Maintenance --> Available: maintenance finished
-    Reserved --> Available: booking cancelled
-```
+| When | The room becomes |
+|---|---|
+| A booking is made | Reserved |
+| The guest checks in | Occupied |
+| The guest checks out | In maintenance |
+| Staff finish the maintenance | Available |
 
 ## Engineering Highlights
 
-**Overlapping bookings are impossible, even under concurrency**
+### No double bookings
+
 Checking for an overlap before saving is not enough: two requests can both pass the check before either one saves.
-Each `Room` carries a `Version` concurrency token that changes whenever a booking is made for it. When two bookings
-for the same room are saved at the same time, the second save fails with a `DbUpdateConcurrencyException` and its
-insert is rolled back. Because the token guards the whole room rather than specific dates, the losing request is
-not necessarily an overlap: it reloads the room and repeats the overlap check once, then either retries the save or
-fails with `Booking.Overlapping` (see `NewBookingSaver`).
 
-**Rules live in the domain**
-Business rules are enforced inside the aggregates and value objects, so every entry point goes through them.
-For example, `Booking.Reserve` rejects a stay that starts in the past, `DateRange` rejects an end date before the
-start date, `Room.Create` rejects a non-positive price, and `Booking.CheckOut` is only possible after a check-in.
-Value objects such as `Money`, `Email`, `PhoneNumber` and `DateRange` validate themselves when created.
+To prevent this, every `Room` has a `Version` that changes with each new booking and that EF Core uses as a concurrency token. If two bookings for the same room are saved at the same time, the second save fails and nothing from it is stored.
 
-**Errors are values, not exceptions**
-Domain and application operations return a `Result` or `Result<T>` with a typed `Error`
-(`BookingErrors.Overlapping`, `RoomErrors.NoneAvailable`, …) instead of throwing, so expected failures are part of
-each method's signature and the caller decides how to show them.
+The two bookings may still be for different dates, so the second request reloads the room and checks the overlap again. It then either saves or returns an "overlapping" error. The logic is in `NewBookingSaver`.
 
-**Side effects through domain events**
-Aggregates raise domain events (`BookingReserved`, `BookingCheckedIn`, `BookingCheckedOut`, `BookingCanceled`,
-`ReviewCreated`, …). `ApplicationDbContext` publishes them through MediatR before saving, and their handlers update
-the room's status or rating with the same `DbContext`, so the change and its side effects are saved together.
+### Business rules in the domain
 
-**Best room search**
-`FindBestRoomQuery` excludes rooms under maintenance and rooms with a booking that overlaps the requested dates,
-keeps only those that have every requested feature, and returns the cheapest one with its full price for the stay.
+The rules live in the entities and value objects, so both apps follow them. For example:
 
-**Rate limiting**
-The website limits each IP address to 100 requests every 15 minutes and answers **429 Too Many Requests** beyond
-that. The rules are in `appsettings.json` (`IpRateLimiting` section).
+- a booking cannot start in the past;
+- a stay must end after it starts;
+- a guest can check out only after checking in;
+- a client must be at least 18 years old.
 
-**Testing**
+### Side effects through domain events
 
-| Suite | Tests |
-|---|---|
-| Unit (domain and application handlers, Moq) | 70 |
-| Integration (`WebApplicationFactory`, EF Core in-memory) | 23 |
-| Architecture (layer dependencies, domain rules, naming) | 9 |
-| BDD (Reqnroll scenarios) | 2 |
-| End-to-end (Playwright, website) | 2 |
+Making a booking and changing the room status are separate steps, connected by a domain event. `ApplicationDbContext` publishes the events just before saving, and the handlers use the same `DbContext`. The booking and the room status are therefore saved together or not at all.
 
-**CI and code quality**
-Every push and pull request to `main` builds the solution in Debug and Release, runs the tests with coverage, sends
-the analysis to SonarQube Cloud, fails if line coverage drops below 50% and scans the NuGet dependencies with Snyk.
+### Errors as return values
+
+Expected failures, such as "no room available", are returned as a `Result` with a typed error instead of being thrown as exceptions. The calling code sees that an operation can fail and decides what to show the user.
+
+### Rate limiting
+
+The website accepts 100 requests per IP address every 15 minutes, static files included, and answers `429 Too Many Requests` after that. The limit is set in `appsettings.json`.
 
 ## Getting Started
 
-### Prerequisites
-- .NET 9 SDK
-- Docker Desktop
-- Windows, for the WPF desktop app
-- An IDE (Visual Studio, JetBrains Rider or VS Code)
+You need Windows (for the desktop app), the [.NET 9 SDK](https://dotnet.microsoft.com/download/dotnet/9.0) and [Docker Desktop](https://www.docker.com/products/docker-desktop/). The commands are for PowerShell.
 
-### 1. Clone the repository
+1. Clone the repository and open the solution folder. All later commands run from here:
 
-```bash
-git clone https://github.com/Robert-Andries/Hotel-Management.git
-cd Hotel-Management
-```
+   ```powershell
+   git clone https://github.com/Robert-Andries/Hotel-Management.git
+   cd "Hotel-Management/HM/Hotel Management App"
+   ```
 
-### 2. Start the website and the database
+2. Create the development certificate that the website container uses for HTTPS (only once):
 
-The compose file in `HM/Hotel Management App` starts the website and SQL Server. The website serves HTTPS with a
-development certificate that it expects at `%USERPROFILE%\.aspnet\https\hotelcertification.pfx` with the password
-`123ABC`. Create it once:
+   ```powershell
+   New-Item -ItemType Directory -Force "$env:USERPROFILE\.aspnet\https"
+   dotnet dev-certs https -ep "$env:USERPROFILE\.aspnet\https\hotelcertification.pfx" -p 123ABC
+   dotnet dev-certs https --trust
+   ```
 
-```powershell
-dotnet dev-certs https -ep "$env:USERPROFILE\.aspnet\https\hotelcertification.pfx" -p 123ABC
-dotnet dev-certs https --trust
-```
+3. Start the website and SQL Server:
 
-Then start the containers:
+   ```powershell
+   docker compose up -d --build
+   ```
 
-```powershell
-cd "HM/Hotel Management App"
-docker compose up -d --build
-```
+   The website creates the database and applies the migrations when it starts.
 
-| Service    | Address                  |
-|------------|--------------------------|
-| Website    | http://localhost:5000 and https://localhost:5001 |
-| SQL Server | localhost:1433 (sa / Password123!, database `HotelManagementDb`) |
+4. Start the desktop app and add a few rooms, because the database starts empty:
 
-Database migrations are applied automatically when the website starts in the Development environment, so no manual
-migration step is needed. The database starts empty: add rooms from the desktop app before searching on the
-website.
+   ```powershell
+   dotnet run --project HM.Presentation.WPF
+   ```
 
-To run the website outside Docker, start only the database with `docker compose up -d sqlserver` and point the
-connection string at `localhost`:
+5. Open https://localhost:5001 and book a room.
+
+SQL Server listens on `localhost:1433`, with the user `sa` and the password `Password123!`. These credentials are for local development only.
+
+<details>
+<summary>Run the website without Docker</summary>
+
+Start only the database, then point the website to it:
 
 ```powershell
+docker compose up -d sqlserver
 $env:ConnectionStrings__Database = "Server=localhost,1433;Database=HotelManagementDb;User Id=sa;Password=Password123!;TrustServerCertificate=True;"
-dotnet run --project "HM.Presentation.WebUI"
+dotnet run --project HM.Presentation.WebUI -- --urls "https://localhost:7003"
 ```
 
-### 3. Start the desktop app
-
-From `HM/Hotel Management App`: the desktop app connects to the same database (`localhost,1433`, set in `HM.Presentation.WPF/appsettings.json`).
-With the SQL Server container running:
-
-```powershell
-dotnet run --project "HM.Presentation.WPF"
-```
-
-Or open `Hotel Management App.sln` and set `HM.Presentation.WPF` as the startup project.
+</details>
 
 ## Testing
 
-Unit, integration, architecture and BDD tests need no external services (integration tests use the EF Core
-in-memory provider):
-
-```powershell
-dotnet test "HM/Hotel Management App/Hotel Management App.sln" --filter "FullyQualifiedName!~HM.Tests.Playwright"
-```
-
-The Playwright tests need the website running at `https://localhost:7003` and the Playwright browsers installed:
-
-```powershell
-dotnet test "HM/Hotel Management App/HM.Tests.Playwright"
-```
-
-Coverage report:
-
-```powershell
-dotnet test "HM/Hotel Management App/Hotel Management App.sln" --collect:"XPlat Code Coverage"
-reportgenerator -reports:"**/coverage.cobertura.xml" -targetdir:"coverage" -reporttypes:Html
-```
-
-## Repository Layout
-
-```
-.github/workflows/          CI pipeline (pipeline.yml)
-docs/images/                Screenshots used in this README
-HM/Hotel Management App/    .NET solution (Hotel Management App.sln), compose.yaml
-```
-
-## Solution Structure
-
-| Project | Responsibility |
+| Project | What it checks |
 |---|---|
-| `HM.Domain` | Entities (`Booking`, `Room`, `User`, `RoomReview`), value objects (`DateRange`, `Money`, `Email`, …), domain events, the pricing service and repository interfaces. Depends on nothing. |
-| `HM.Application` | Use cases with CQRS through MediatR: commands (`CreateBookingForGuest`, `AddBooking`, `CheckInGuest`, `CheckOutGuest`, `AddRoom`, `FinishMaintenance`, `AddUser`, `AddReview`, …), queries (`FindBestRoom`, `GetAvailableRooms`, `GetAllBookings`, `GetUsers`, …) and domain event handlers. |
-| `HM.Infrastructure` | EF Core `ApplicationDbContext` (also the unit of work), entity configurations, migrations, repositories and the system clock. |
-| `HM.Presentation.WebUI` | ASP.NET Core MVC website for guests: room search, booking confirmation, rate limiting, automatic migrations. |
-| `HM.Presentation.WPF` | WPF desktop app for staff, built with MVVM: navigation store, view models, dialog service, async commands. |
-| `HM.Tests.UnitTests` | Unit tests for the domain and the application handlers. |
-| `HM.Tests.IntegrationTests` | Integration tests for handlers and repositories through the real dependency injection setup. |
-| `HM.Tests.ArchitecturalTests` | NetArchTest rules for layer dependencies, domain design and naming. |
-| `HM.Tests.Bdd` | Reqnroll feature files and step definitions. |
-| `HM.Tests.Playwright` | End-to-end browser tests of the website. |
+| `HM.Tests.UnitTests` | Domain rules and application handlers |
+| `HM.Tests.WPF` | View models, commands and converters of the desktop app |
+| `HM.Tests.IntegrationTests` | Handlers and repositories together, on an in-memory database |
+| `HM.Tests.ArchitecturalTests` | Sealed entities and domain events, naming conventions |
+| `HM.Tests.Bdd` | Client creation, as Gherkin scenarios |
+| `HM.Tests.Playwright` | The website in a real browser |
 
-## CI Pipeline
+All tests except Playwright run without Docker or a database:
 
-The GitHub Actions workflow (`.github/workflows/pipeline.yml`) runs on pushes and pull requests to `main`.
+```powershell
+dotnet test --filter "FullyQualifiedName!~HM.Tests.Playwright"
+```
 
-**Build and test** (Windows, Debug and Release):
-- Restores and builds the solution.
-- Runs all tests except the Playwright ones and collects code coverage (the infrastructure and presentation
-  projects are excluded from coverage).
-- In Release, sends the results to SonarQube Cloud.
-- Merges the coverage reports and fails if line coverage is below 50%.
+For the Playwright tests, first start the website at `https://localhost:7003`, as shown in *Run the website without Docker*. Then, in a second terminal, install the browser (only once) and run them:
 
-**Snyk** (Linux):
-- Scans the NuGet dependencies and fails on vulnerabilities of medium severity or higher.
+```powershell
+dotnet build HM.Tests.Playwright
+powershell -ExecutionPolicy Bypass -File HM.Tests.Playwright/bin/Debug/net9.0/playwright.ps1 install chromium
+dotnet test HM.Tests.Playwright
+```
+
+## CI
+
+GitHub Actions runs on every push and pull request to `main`:
+
+- builds the solution in Debug and Release and runs all tests except Playwright;
+- fails if line coverage is below 50%;
+- sends the code and the coverage to SonarQube Cloud;
+- fails if Snyk finds a NuGet vulnerability of medium severity or higher.
+
+## Current Limitations
+
+- Cancelling a booking and reviewing a room exist in the code, but neither app has a screen for them yet.
+- The desktop app has no sign-in, so it is meant for a trusted computer.
+- Room prices can be in RON, EUR or USD, but they are not converted when rooms are compared.
