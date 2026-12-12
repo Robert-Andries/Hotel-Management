@@ -1,4 +1,4 @@
-﻿using HM.Application.Abstractions.Messaging;
+using HM.Application.Abstractions.Messaging;
 using HM.Domain.Abstractions;
 using HM.Domain.Rooms;
 using HM.Domain.Rooms.Abstractions;
@@ -11,12 +11,15 @@ public class FinishMaintenanceCommandHandler : ICommandHandler<FinishMaintenance
 {
     private readonly ILogger<FinishMaintenanceCommandHandler> _logger;
     private readonly IRoomRepository _roomRepository;
+    private readonly IUnitOfWork _unitOfWork;
 
     public FinishMaintenanceCommandHandler(ILogger<FinishMaintenanceCommandHandler> logger,
-        IRoomRepository roomRepository)
+        IRoomRepository roomRepository,
+        IUnitOfWork unitOfWork)
     {
         _logger = logger;
         _roomRepository = roomRepository;
+        _unitOfWork = unitOfWork;
     }
 
     public async Task<Result> Handle(FinishMaintenanceCommand request, CancellationToken cancellationToken)
@@ -44,6 +47,10 @@ public class FinishMaintenanceCommandHandler : ICommandHandler<FinishMaintenance
             return result;
 
         var updateResult = await _roomRepository.UpdateRoomAsync(room.Id, room, cancellationToken);
-        return updateResult;
+        if (updateResult.IsFailure)
+            return updateResult;
+
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+        return Result.Success();
     }
 }

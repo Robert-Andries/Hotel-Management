@@ -17,12 +17,14 @@ public class FinishMaintenanceCommandHandlerTests
     private readonly FinishMaintenanceCommandHandler _handler;
     private readonly Mock<ILogger<FinishMaintenanceCommandHandler>> _loggerMock;
     private readonly Mock<IRoomRepository> _roomRepositoryMock;
+    private readonly Mock<IUnitOfWork> _unitOfWorkMock = new();
 
     public FinishMaintenanceCommandHandlerTests()
     {
         _roomRepositoryMock = new Mock<IRoomRepository>();
         _loggerMock = new Mock<ILogger<FinishMaintenanceCommandHandler>>();
-        _handler = new FinishMaintenanceCommandHandler(_loggerMock.Object, _roomRepositoryMock.Object);
+        _handler = new FinishMaintenanceCommandHandler(_loggerMock.Object, _roomRepositoryMock.Object,
+            _unitOfWorkMock.Object);
     }
 
     [Fact]
@@ -52,6 +54,7 @@ public class FinishMaintenanceCommandHandlerTests
         result.IsSuccess.Should().BeTrue();
         room.Status.Should().Be(RoomStatus.Available);
         _roomRepositoryMock.Verify(x => x.UpdateRoomAsync(room.Id, room, It.IsAny<CancellationToken>()), Times.Once);
+        _unitOfWorkMock.Verify(x => x.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -76,5 +79,6 @@ public class FinishMaintenanceCommandHandlerTests
 
         _roomRepositoryMock.Verify(
             x => x.UpdateRoomAsync(It.IsAny<Guid>(), It.IsAny<Room>(), It.IsAny<CancellationToken>()), Times.Never);
+        _unitOfWorkMock.Verify(x => x.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
     }
 }

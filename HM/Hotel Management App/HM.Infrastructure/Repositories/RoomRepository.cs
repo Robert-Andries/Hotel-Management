@@ -66,11 +66,10 @@ internal sealed class RoomRepository : IRoomRepository
         return Result.Success(rooms);
     }
 
-    public async Task<Result> UpdateRoomAsync(Guid id, Room room, CancellationToken cancellationToken = default)
+    public Task<Result> UpdateRoomAsync(Guid id, Room room, CancellationToken cancellationToken = default)
     {
         _dbContext.Rooms.Update(room);
-        await _dbContext.SaveChangesAsync(cancellationToken);
-        return Result.Success();
+        return Task.FromResult(Result.Success());
     }
 
     public async Task<Result> DeleteAsync(Guid id, CancellationToken cancellationToken = default)

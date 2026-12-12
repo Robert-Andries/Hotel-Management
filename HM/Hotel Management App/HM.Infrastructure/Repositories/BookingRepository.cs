@@ -28,7 +28,7 @@ internal sealed class BookingRepository : IBookingRepository
 
     public async Task<Result<Booking>> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
     {
-        var booking = await _dbContext.Bookings.FirstOrDefaultAsync(b => b.Id == id, cancellationToken);
+        var booking = await _dbContext.Bookings.FindAsync([id], cancellationToken);
 
         if (booking is null) return Result.Failure<Booking>(BookingErrors.NotFound);
 

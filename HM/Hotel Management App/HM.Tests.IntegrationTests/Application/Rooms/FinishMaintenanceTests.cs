@@ -38,6 +38,7 @@ public class FinishMaintenanceTests : BaseIntegrationTest
 
         // Assert
         result.ShouldBeSuccess();
+        DbContext.ChangeTracker.Clear();
         var updatedRoom = await DbContext.Rooms.FindAsync(room.Id);
         updatedRoom.Should().NotBeNull();
         updatedRoom.Status.Should().Be(RoomStatus.Available);

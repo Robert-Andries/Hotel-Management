@@ -18,7 +18,7 @@ public class AddBookingTests : BaseIntegrationTest
     }
 
     [Fact]
-    public async Task Should_AddBooking_WhenUserAndRoomExist()
+    public async Task Should_AddBookingAndReserveRoom_WhenUserAndRoomExist()
     {
         // Arrange
         var addRoomCommand = new AddRoomCommand(
@@ -51,10 +51,14 @@ public class AddBookingTests : BaseIntegrationTest
         // Assert
         result.ShouldBeSuccess();
 
+        DbContext.ChangeTracker.Clear();
         var booking = await DbContext.Bookings.FindAsync(result.Value);
         booking.Should().NotBeNull();
         booking.RoomId.Should().Be(room.Id);
         booking.UserId.Should().Be(userId);
+
+        var savedRoom = await DbContext.Rooms.SingleAsync(r => r.Id == room.Id);
+        savedRoom.Status.Should().Be(RoomStatus.Reserved);
     }
 
     [Fact]
