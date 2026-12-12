@@ -33,8 +33,8 @@ internal sealed class FindBestRoomQueryHandler : IQueryHandler<FindBestRoomQuery
 
         var overlappingBookingRoomIds = _context.Bookings
             .Where(b => b.Status != BookingStatus.Cancelled &&
-                        b.Duration.Start <= dateRange.End &&
-                        b.Duration.End >= dateRange.Start)
+                        b.Duration.Start < dateRange.End &&
+                        b.Duration.End > dateRange.Start)
             .Select(b => b.RoomId);
 
         var potentialRooms = await _context.Rooms
