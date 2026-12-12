@@ -75,8 +75,9 @@ public class AddReviewCommandHandlerTests
 
         var booking = Booking.Reserve(room.Id, user.Id,
             DateRange.Create(DateOnly.FromDateTime(DateTime.Today.AddDays(-5)),
-                DateOnly.FromDateTime(DateTime.Today.AddDays(-2))).Value, DateTime.UtcNow,
-            new Money(100, Currency.Usd));
+                DateOnly.FromDateTime(DateTime.Today.AddDays(-2))).Value,
+            DateTime.UtcNow.AddDays(-10), // reserved before the stay
+            new Money(100, Currency.Usd)).Value;
 
         // booking.Confirm(DateTime.UtcNow); // Method does not exist
         booking.CheckIn(DateTime.UtcNow);
@@ -161,7 +162,7 @@ public class AddReviewCommandHandlerTests
 
         var booking = Booking.Reserve(room.Id, user.Id,
             DateRange.Create(DateOnly.FromDateTime(DateTime.Today), DateOnly.FromDateTime(DateTime.Today.AddDays(1)))
-                .Value, DateTime.UtcNow, new Money(100, Currency.Usd));
+                .Value, DateTime.UtcNow, new Money(100, Currency.Usd)).Value;
 
         _contextMock.Setup(c => c.Users).Returns(MockDbSetHelper.GetQueryableMockDbSet(new List<User> { user }));
         _contextMock.Setup(c => c.Rooms).Returns(MockDbSetHelper.GetQueryableMockDbSet(new List<Room> { room }));

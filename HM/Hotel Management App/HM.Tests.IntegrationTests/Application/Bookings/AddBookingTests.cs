@@ -58,6 +58,44 @@ public class AddBookingTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task Should_ReturnFailure_When_StartDateIsInThePast()
+    {
+        // Arrange
+        var addRoomCommand = new AddRoomCommand(
+            RoomType.Double,
+            new RoomLocation(3, 307),
+            new List<Feature> { Feature.WiFi },
+            new Money(200, Currency.Usd));
+        await Sender.Send(addRoomCommand);
+        var room = await DbContext.Rooms.FirstAsync(r => r.Location.RoomNumber == 307);
+
+        var addUserCommand = new AddUserCommand(
+            "Carol",
+            "Past",
+            "456456456",
+            "+1",
+            "carol@test.com",
+            new DateOnly(1990, 1, 1));
+        var userResult = await Sender.Send(addUserCommand);
+        var userId = userResult.Value;
+
+        // Act
+        var bookingCommand = new AddBookingCommand(
+            userId,
+            DateOnly.FromDateTime(DateTime.Today.AddDays(-1)),
+            DateOnly.FromDateTime(DateTime.Today.AddDays(2)),
+            room.Id);
+
+        var result = await Sender.Send(bookingCommand);
+
+        // Assert
+        result.ShouldBeFailure(BookingErrors.CanNotBookInThePast);
+
+        var bookings = await DbContext.Bookings.Where(b => b.RoomId == room.Id).ToListAsync();
+        bookings.Should().BeEmpty();
+    }
+
+    [Fact]
     public async Task Should_ReturnFailure_When_BookingOverlaps()
     {
         // Arrange

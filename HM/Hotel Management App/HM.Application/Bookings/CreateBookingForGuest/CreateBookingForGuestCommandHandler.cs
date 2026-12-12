@@ -85,14 +85,17 @@ internal sealed class CreateBookingForGuestCommandHandler : ICommandHandler<Crea
         // Calculate Price
         var priceDetails = _pricingService.CalculatePrice(room, dateRange);
 
-        // Reserve Booking
-        var booking = Booking.Reserve(
+        // Reserve Booking - rejects stays that start in the past
+        var bookingResult = Booking.Reserve(
             room.Id,
             userId,
             dateRange,
             _time.NowUtc,
             priceDetails.TotalPrice);
-        
+        if (bookingResult.IsFailure) return Result.Failure<Guid>(bookingResult.Error);
+
+        var booking = bookingResult.Value;
+
         await _bookingRepository.AddAsync(booking, cancellationToken);
 
         var saveResult = await NewBookingSaver.SaveAsync(

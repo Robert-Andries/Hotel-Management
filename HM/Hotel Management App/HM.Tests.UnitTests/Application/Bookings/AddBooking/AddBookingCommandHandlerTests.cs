@@ -138,6 +138,44 @@ public class AddBookingCommandHandlerTests
     }
 
     [Fact]
+    public async Task Handle_Should_ReturnFailure_When_StartDateIsInThePast()
+    {
+        // Arrange
+        var command = new AddBookingCommand(
+            Guid.NewGuid(),
+            DateOnly.FromDateTime(DateTime.UtcNow.AddDays(-1)),
+            DateOnly.FromDateTime(DateTime.UtcNow.AddDays(2)),
+            Guid.NewGuid());
+
+        _timeMock.Setup(x => x.NowUtc).Returns(DateTime.UtcNow);
+
+        // Mocks for successful user/room fetch and no overlap
+        _userRepositoryMock.Setup(x => x.GetByIdAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Success(User.Create(new Name("f", "l"),
+                new ContactInfo(Email.Create("a@a.com").Value, PhoneNumber.Create("123", "+1").Value),
+                new DateOnly(1990, 1, 1), DateOnly.FromDateTime(DateTime.UtcNow)).Value));
+        _roomRepositoryMock.Setup(x => x.GetByIdAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Success(Room.Create(RoomType.Single, new RoomLocation(1, 1), new List<Feature>(),
+                new Money(100, Currency.Usd)).Value));
+        _bookingRepositoryMock.Setup(x =>
+                x.IsOverlappingAsync(It.IsAny<Room>(), It.IsAny<DateRange>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Success(false));
+        _pricingServiceMock.Setup(x => x.CalculatePrice(It.IsAny<Room>(), It.IsAny<DateRange>()))
+            .Returns(new PricingDetails(new Money(300, Currency.Usd), Money.Zero(Currency.Usd),
+                new Money(300, Currency.Usd)));
+
+        // Act
+        var result = await _handler.Handle(command, CancellationToken.None);
+
+        // Assert
+        result.IsFailure.Should().BeTrue();
+        result.Error.Should().Be(BookingErrors.CanNotBookInThePast);
+
+        _bookingRepositoryMock.Verify(x => x.AddAsync(It.IsAny<Booking>(), It.IsAny<CancellationToken>()), Times.Never);
+        _unitOfWorkMock.Verify(x => x.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
     public async Task Handle_Should_ReturnFailure_When_Overlapping()
     {
         // Arrange

@@ -185,6 +185,48 @@ public class CreateBookingForGuestCommandHandlerTests
         _bookingRepositoryMock.Verify(x => x.AddAsync(It.IsAny<Booking>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
+    [Fact]
+    public async Task Handle_Should_ReturnFailure_When_StartDateIsInThePast()
+    {
+        // Arrange
+        var command = CreateCommand() with
+        {
+            StartDate = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(-1)),
+            EndDate = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(2))
+        };
+        var room = CreateRoom();
+        var totalPrice = new Money(300, Currency.Usd);
+
+        _timeMock.Setup(x => x.NowUtc).Returns(DateTime.UtcNow);
+
+        _userRepositoryMock
+            .Setup(x => x.GetByEmailAsync(It.IsAny<Email>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Failure<User>(UserErrors.NotFound));
+
+        _roomRepositoryMock
+            .Setup(x => x.GetByIdAsync(command.RoomId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Success(room));
+
+        _bookingRepositoryMock
+            .Setup(x => x.IsOverlappingAsync(room, It.IsAny<DateRange>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Success(false));
+
+        _pricingServiceMock
+            .Setup(x => x.CalculatePrice(room, It.IsAny<DateRange>()))
+            .Returns(new PricingDetails(totalPrice, Money.Zero(Currency.Usd), totalPrice));
+
+        // Act
+        var result = await _handler.Handle(command, CancellationToken.None);
+
+        // Assert
+        result.IsFailure.Should().BeTrue();
+        result.Error.Should().Be(BookingErrors.CanNotBookInThePast);
+
+        // Verify nothing is saved (the guest created in memory is discarded with the unit of work)
+        _bookingRepositoryMock.Verify(x => x.AddAsync(It.IsAny<Booking>(), It.IsAny<CancellationToken>()), Times.Never);
+        _unitOfWorkMock.Verify(x => x.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
+    }
+
     private static CreateBookingForGuestCommand CreateCommand()
     {
         return new CreateBookingForGuestCommand(
@@ -194,8 +236,8 @@ public class CreateBookingForGuestCommandHandlerTests
             "123456789",
             "+1",
             new DateOnly(1990, 1, 1),
-            new DateOnly(2023, 1, 1),
-            new DateOnly(2023, 1, 3),
+            DateOnly.FromDateTime(DateTime.UtcNow.AddDays(1)),
+            DateOnly.FromDateTime(DateTime.UtcNow.AddDays(3)),
             Guid.NewGuid());
     }
 

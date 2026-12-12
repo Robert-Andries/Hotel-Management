@@ -13,18 +13,19 @@ public class BookingTests
     private static readonly Guid RoomId = Guid.NewGuid();
     private static readonly Guid UserId = Guid.NewGuid();
 
+    private static readonly DateTime UtcNow = DateTime.UtcNow;
+
     private static readonly DateRange Duration = DateRange.Create(
-        DateOnly.FromDateTime(DateTime.UtcNow),
-        DateOnly.FromDateTime(DateTime.UtcNow.AddDays(1))).Value;
+        DateOnly.FromDateTime(UtcNow),
+        DateOnly.FromDateTime(UtcNow.AddDays(1))).Value;
 
     private static readonly Money Price = new(100, Currency.Usd);
-    private static readonly DateTime UtcNow = DateTime.UtcNow;
 
     [Fact]
     public void Reserve_Should_SetStatusToReserved_When_BookingIsCreated()
     {
         // Act
-        var booking = Booking.Reserve(RoomId, UserId, Duration, UtcNow, Price);
+        var booking = Booking.Reserve(RoomId, UserId, Duration, UtcNow, Price).Value;
 
         // Assert
         booking.Status.Should().Be(BookingStatus.Reserved);
@@ -36,10 +37,40 @@ public class BookingTests
     }
 
     [Fact]
+    public void Reserve_Should_ReturnFailure_When_StayStartsInThePast()
+    {
+        // Arrange
+        var yesterday = DateOnly.FromDateTime(UtcNow.AddDays(-1));
+        var duration = DateRange.Create(yesterday, yesterday.AddDays(2)).Value;
+
+        // Act
+        var result = Booking.Reserve(RoomId, UserId, duration, UtcNow, Price);
+
+        // Assert
+        result.IsFailure.Should().BeTrue();
+        result.Error.Should().Be(BookingErrors.CanNotBookInThePast);
+    }
+
+    [Fact]
+    public void Reserve_Should_ReturnSuccess_When_StayStartsToday()
+    {
+        // Arrange
+        var today = DateOnly.FromDateTime(UtcNow);
+        var duration = DateRange.Create(today, today.AddDays(1)).Value;
+
+        // Act
+        var result = Booking.Reserve(RoomId, UserId, duration, UtcNow, Price);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        result.Value.Duration.Should().Be(duration);
+    }
+
+    [Fact]
     public void Reserve_Should_RaiseBookingReservedDomainEvent()
     {
         // Act
-        var booking = Booking.Reserve(RoomId, UserId, Duration, UtcNow, Price);
+        var booking = Booking.Reserve(RoomId, UserId, Duration, UtcNow, Price).Value;
 
         // Assert
         booking.GetDomainEvents().Should().ContainSingle()
@@ -50,7 +81,7 @@ public class BookingTests
     public void CheckIn_Should_ReturnFailure_When_StatusIsNotReserved()
     {
         // Arrange
-        var booking = Booking.Reserve(RoomId, UserId, Duration, UtcNow, Price);
+        var booking = Booking.Reserve(RoomId, UserId, Duration, UtcNow, Price).Value;
         booking.CheckIn(UtcNow); // Transitions to CheckedIn
 
         // Act
@@ -65,7 +96,7 @@ public class BookingTests
     public void CheckIn_Should_SetStatusToCheckedIn_When_StatusIsReserved()
     {
         // Arrange
-        var booking = Booking.Reserve(RoomId, UserId, Duration, UtcNow, Price);
+        var booking = Booking.Reserve(RoomId, UserId, Duration, UtcNow, Price).Value;
 
         // Act
         var result = booking.CheckIn(UtcNow);
@@ -80,7 +111,7 @@ public class BookingTests
     public void CheckIn_Should_RaiseBookingCheckedInDomainEvent()
     {
         // Arrange
-        var booking = Booking.Reserve(RoomId, UserId, Duration, UtcNow, Price);
+        var booking = Booking.Reserve(RoomId, UserId, Duration, UtcNow, Price).Value;
 
         // Act
         booking.CheckIn(UtcNow);
@@ -93,7 +124,7 @@ public class BookingTests
     public void CheckOut_Should_ReturnFailure_When_StatusIsNotCheckedIn()
     {
         // Arrange
-        var booking = Booking.Reserve(RoomId, UserId, Duration, UtcNow, Price);
+        var booking = Booking.Reserve(RoomId, UserId, Duration, UtcNow, Price).Value;
         // Status is Reserved, not CheckedIn
 
         // Act
@@ -108,7 +139,7 @@ public class BookingTests
     public void CheckOut_Should_SetStatusToCompleted_When_StatusIsCheckedIn()
     {
         // Arrange
-        var booking = Booking.Reserve(RoomId, UserId, Duration, UtcNow, Price);
+        var booking = Booking.Reserve(RoomId, UserId, Duration, UtcNow, Price).Value;
         booking.CheckIn(UtcNow);
 
         // Act
@@ -124,7 +155,7 @@ public class BookingTests
     public void CheckOut_Should_RaiseBookingCheckedOutDomainEvent()
     {
         // Arrange
-        var booking = Booking.Reserve(RoomId, UserId, Duration, UtcNow, Price);
+        var booking = Booking.Reserve(RoomId, UserId, Duration, UtcNow, Price).Value;
         booking.CheckIn(UtcNow);
         booking.ClearDomainEvents(); // Clear previous events
 
@@ -139,7 +170,7 @@ public class BookingTests
     public void Cancel_Should_ReturnFailure_When_StatusIsNotReserved()
     {
         // Arrange
-        var booking = Booking.Reserve(RoomId, UserId, Duration, UtcNow, Price);
+        var booking = Booking.Reserve(RoomId, UserId, Duration, UtcNow, Price).Value;
         booking.CheckIn(UtcNow); // Status is CheckedIn
 
         // Act
@@ -154,7 +185,7 @@ public class BookingTests
     public void Cancel_Should_SetStatusToCancelled_When_StatusIsReserved()
     {
         // Arrange
-        var booking = Booking.Reserve(RoomId, UserId, Duration, UtcNow, Price);
+        var booking = Booking.Reserve(RoomId, UserId, Duration, UtcNow, Price).Value;
 
         // Act
         var result = booking.Cancel(UtcNow);
@@ -169,7 +200,7 @@ public class BookingTests
     public void Cancel_Should_RaiseBookingCancelledDomainEvent()
     {
         // Arrange
-        var booking = Booking.Reserve(RoomId, UserId, Duration, UtcNow, Price);
+        var booking = Booking.Reserve(RoomId, UserId, Duration, UtcNow, Price).Value;
 
         // Act
         booking.Cancel(UtcNow);

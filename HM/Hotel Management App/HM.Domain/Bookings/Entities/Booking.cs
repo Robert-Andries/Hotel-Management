@@ -36,9 +36,16 @@ public sealed class Booking : Entity
     /// <param name="duration">The duration of the stay.</param>
     /// <param name="utcNow">The booking creation timestamp.</param>
     /// <param name="price">The total price for the booking.</param>
-    /// <returns>The freshly created booking with Reserved status.</returns>
-    public static Booking Reserve(Guid roomId, Guid userId, DateRange duration, DateTime utcNow, Money price)
+    /// <returns>
+    ///     The freshly created booking with Reserved status, or <see cref="BookingErrors.CanNotBookInThePast" />
+    ///     if the stay starts before the day of <paramref name="utcNow" />.
+    /// </returns>
+    public static Result<Booking> Reserve(Guid roomId, Guid userId, DateRange duration, DateTime utcNow, Money price)
     {
+        // Checked here, not in the command handlers, so every way of creating a booking (WPF, web, ...) enforces it.
+        if (duration.Start < DateOnly.FromDateTime(utcNow))
+            return Result.Failure<Booking>(BookingErrors.CanNotBookInThePast);
+
         var booking = new Booking(
             Guid.NewGuid(),
             userId,
@@ -50,7 +57,7 @@ public sealed class Booking : Entity
 
         booking.RaiseDomainEvent(new BookingReservedDomainEvent(booking.Id));
 
-        return booking;
+        return Result.Success(booking);
     }
 
     /// <summary>

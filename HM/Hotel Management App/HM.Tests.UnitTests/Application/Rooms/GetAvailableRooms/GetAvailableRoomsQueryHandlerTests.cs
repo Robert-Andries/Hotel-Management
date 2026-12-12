@@ -78,8 +78,8 @@ public class GetAvailableRoomsQueryHandlerTests
             room1.Id,
             Guid.NewGuid(),
             DateRange.Create(new DateOnly(2023, 1, 5), new DateOnly(2023, 1, 7)).Value,
-            DateTime.UtcNow,
-            new Money(100, Currency.Usd));
+            new DateTime(2022, 12, 1, 0, 0, 0, DateTimeKind.Utc), // reserved before the stay
+            new Money(100, Currency.Usd)).Value;
 
         var rooms = new List<Room> { room1 };
         var bookings = new List<Booking> { booking };

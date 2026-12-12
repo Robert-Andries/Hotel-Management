@@ -40,7 +40,7 @@ public class CheckInGuestCommandHandlerTests
             Guid.NewGuid(),
             DateRange.Create(DateOnly.FromDateTime(now), DateOnly.FromDateTime(now.AddDays(1))).Value,
             now.AddDays(-1),
-            new Money(100, Currency.Usd)); // Status is Reserved
+            new Money(100, Currency.Usd)).Value; // Status is Reserved
 
         _bookingRepositoryMock.Setup(x => x.GetByIdAsync(command.BookingId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Success(booking));
@@ -77,8 +77,9 @@ public class CheckInGuestCommandHandlerTests
         // Arrange
         var command = new CheckInGuestCommand(Guid.NewGuid());
         var booking = Booking.Reserve(Guid.NewGuid(), Guid.NewGuid(),
-            DateRange.Create(new DateOnly(2023, 1, 1), new DateOnly(2023, 1, 2)).Value, DateTime.UtcNow,
-            new Money(100, Currency.Usd));
+            DateRange.Create(new DateOnly(2023, 1, 1), new DateOnly(2023, 1, 2)).Value,
+            new DateTime(2022, 12, 1, 0, 0, 0, DateTimeKind.Utc), // reserved before the stay
+            new Money(100, Currency.Usd)).Value;
         booking.CheckIn(DateTime.UtcNow); //Status CheckedIn
 
         _bookingRepositoryMock.Setup(x => x.GetByIdAsync(command.BookingId, It.IsAny<CancellationToken>()))

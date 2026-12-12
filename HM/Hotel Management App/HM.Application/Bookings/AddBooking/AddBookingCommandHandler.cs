@@ -39,10 +39,6 @@ internal sealed class AddBookingCommandHandler : ICommandHandler<AddBookingComma
 
     public async Task<Result<Guid>> Handle(AddBookingCommand request, CancellationToken cancellationToken)
     {
-        var nowTime = DateOnly.FromDateTime(_time.NowUtc);
-        if (request.StartDate < nowTime || request.EndDate < nowTime)
-            return Result.Failure<Guid>(BookingErrors.CanNotBookInThePast);
-
         var userResult = await _userRepository.GetByIdAsync(request.UserId, cancellationToken);
         if (userResult.IsFailure)
         {
@@ -76,12 +72,17 @@ internal sealed class AddBookingCommandHandler : ICommandHandler<AddBookingComma
 
         var priceDetails = _pricingService.CalculatePrice(room, dateRange);
 
-        var booking = Booking.Reserve(
+        // Booking.Reserve rejects stays that start in the past
+        var bookingResult = Booking.Reserve(
             room.Id,
             user.Id,
             dateRange,
             _time.NowUtc,
             priceDetails.TotalPrice);
+        if (bookingResult.IsFailure)
+            return Result.Failure<Guid>(bookingResult.Error);
+
+        var booking = bookingResult.Value;
 
         await _bookingRepository.AddAsync(booking, cancellationToken);
 

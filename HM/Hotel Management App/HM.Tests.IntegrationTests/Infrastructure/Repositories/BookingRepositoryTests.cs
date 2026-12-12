@@ -28,7 +28,7 @@ public class BookingRepositoryTests : BaseIntegrationTest
             DateRange.Create(DateOnly.FromDateTime(DateTime.Today), DateOnly.FromDateTime(DateTime.Today.AddDays(1)))
                 .Value,
             DateTime.UtcNow,
-            new Money(100, Currency.Usd));
+            new Money(100, Currency.Usd)).Value;
 
         // Act
         var result = await _bookingRepository.AddAsync(booking);
@@ -57,7 +57,7 @@ public class BookingRepositoryTests : BaseIntegrationTest
             DateRange.Create(DateOnly.FromDateTime(DateTime.Today), DateOnly.FromDateTime(DateTime.Today.AddDays(3)))
                 .Value,
             DateTime.UtcNow,
-            new Money(150, Currency.Usd));
+            new Money(150, Currency.Usd)).Value;
 
         await _bookingRepository.AddAsync(existingBooking);
         await DbContext.SaveChangesAsync();
