@@ -24,8 +24,8 @@ public class FinishMaintenanceCommandHandler : ICommandHandler<FinishMaintenance
         var roomResult = await _roomRepository.GetByIdAsync(request.RoomId, cancellationToken);
         if (roomResult.IsFailure)
         {
-            _logger.LogError("There was an error trying to get the room with Id: {Id}, Error: {error.code} {error.Name}"
-                , request.RoomId, roomResult.Error.Code, roomResult.Error.Name);
+            _logger.LogError("There was an error trying to get the room with Id: {Id}, Error: {ErrorCode} {ErrorName}",
+                request.RoomId, roomResult.Error.Code, roomResult.Error.Name);
             return roomResult;
         }
 
@@ -34,8 +34,8 @@ public class FinishMaintenanceCommandHandler : ICommandHandler<FinishMaintenance
         if (room.Status != RoomStatus.Maintanance)
         {
             _logger.LogError(
-                "The room with Id: {Id} is already in the maintainance room, Error: {error.code} {error.Name}",
-                room.Id, roomResult.Error.Code, roomResult.Error.Name);
+                "The room with Id: {Id} is not in maintenance (current status: {Status}), Error: {ErrorCode} {ErrorName}",
+                room.Id, room.Status, RoomErrors.InvalidStatus.Code, RoomErrors.InvalidStatus.Name);
             return Result.Failure(RoomErrors.InvalidStatus);
         }
 

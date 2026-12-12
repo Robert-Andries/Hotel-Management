@@ -80,6 +80,20 @@ public class BookingControllerTests : BaseWebUiTest
     }
 
     [Fact]
+    public async Task Index_Should_LabelEveryFormControl()
+    {
+        // Act
+        var (_, html) = await GetAsync("/Booking");
+
+        // Assert - the country code input has its own (visually hidden) label
+        html.Should().Contain("<label class=\"visually-hidden\" for=\"CountryCode\">Country code</label>");
+        html.Should().Contain("id=\"CountryCode\"");
+
+        // The feature checkboxes are grouped under a legend instead of an unattached label
+        html.Should().Contain("<legend class=\"form-label text-muted mb-3 fs-6\">Desired Features</legend>");
+    }
+
+    [Fact]
     public async Task Search_Should_ShowConfirmPage_WithBestRoomAndPrice()
     {
         // Arrange - the cheapest Suite should be offered
