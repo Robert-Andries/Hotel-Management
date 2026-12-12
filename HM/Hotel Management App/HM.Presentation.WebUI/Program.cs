@@ -1,3 +1,4 @@
+using AspNetCoreRateLimit;
 using HM.Application;
 using HM.Infrastructure;
 using HM.Presentation.WebUI.StartupConfig;
@@ -22,6 +23,8 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHsts();
+
+app.UseIpRateLimiting();
 
 app.UseHttpsRedirection();
 app.UseRouting();
