@@ -6,6 +6,7 @@ on:
     branches: [ "main" ]
 env:
   Solution_Name: HM/Hotel Management App/Hotel Management App.sln
+  Coverage_Exclusions: "**/Migrations/**,**/Program.cs,**/StartupConfig/**,**/DependencyInjection.cs,**/HM.Presentation.WPF/App.xaml.cs,**/HM.Presentation.WPF/MainWindow.xaml.cs,**/HM.Presentation.WPF/Views/**,**/HM.Presentation.WPF/Startup/**,**/HM.Presentation.WPF/Services/DialogService.cs"
 jobs:
   build-windows:
     strategy:
@@ -62,7 +63,7 @@ jobs:
       if: matrix.configuration == 'Release'
       shell: powershell
       run: |
-        ${{ runner.temp }}\scanner\dotnet-sonarscanner begin /k:"Robert-Andries_Hotel-Management" /o:"robisca-1" /d:sonar.token="${{ secrets.SONAR_TOKEN }}" /d:sonar.host.url="https://sonarcloud.io" /d:sonar.cs.opencover.reportsPaths="**/coverage.opencover.xml" /d:sonar.cpd.exclusions="**/Migrations/**"
+        ${{ runner.temp }}\scanner\dotnet-sonarscanner begin /k:"Robert-Andries_Hotel-Management" /o:"robisca-1" /d:sonar.token="${{ secrets.SONAR_TOKEN }}" /d:sonar.host.url="https://sonarcloud.io" /d:sonar.cs.opencover.reportsPaths="**/coverage.opencover.xml" /d:sonar.cpd.exclusions="**/Migrations/**" /d:sonar.coverage.exclusions="${{ env.Coverage_Exclusions }}"
 
     # 8. Restore NuGet packages
     - name: Restore
@@ -76,7 +77,7 @@ jobs:
 
     # 10. Run tests with Coverage
     - name: Test
-      run: dotnet test "${{ env.Solution_Name }}" --configuration ${{ matrix.configuration }} --no-build --collect:"XPlat Code Coverage" --filter "FullyQualifiedName!~HM.Tests.Playwright" -- DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.Format=cobertura,opencover DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.Exclude="[HM.Infrastructure]*,[HM.Presentation.*]*"
+      run: dotnet test "${{ env.Solution_Name }}" --configuration ${{ matrix.configuration }} --no-build --collect:"XPlat Code Coverage" --filter "FullyQualifiedName!~HM.Tests.Playwright" -- DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.Format=cobertura,opencover DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.ExcludeByFile="${{ env.Coverage_Exclusions }}"
       env:
         Configuration: ${{ matrix.configuration }}
 
