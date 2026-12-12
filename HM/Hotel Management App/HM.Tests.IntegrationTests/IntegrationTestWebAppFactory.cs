@@ -28,8 +28,17 @@ public class IntegrationTestWebAppFactory : WebApplicationFactory<Program>
 
             services.AddDbContext<ApplicationDbContext>(options =>
             {
-                options.UseInMemoryDatabase(Guid.NewGuid().ToString());
+                options.UseInMemoryDatabase(GetDatabaseName());
             });
         });
+    }
+
+    /// <summary>
+    ///     Name of the InMemory database. Called each time a DbContext is configured, i.e. once per DI scope,
+    ///     so by default every scope gets its own empty database.
+    /// </summary>
+    protected virtual string GetDatabaseName()
+    {
+        return Guid.NewGuid().ToString();
     }
 }
